@@ -7,7 +7,14 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "pipe:status": "node scripts/pipeline.mjs status",
+    "pipe:start": "node scripts/pipeline.mjs start",
+    "check": "node scripts/pipeline.mjs check",
+    "stage": "node scripts/pipeline.mjs preview",
+    "stage:dev": "node scripts/pipeline.mjs dev",
+    "release": "node scripts/pipeline.mjs release",
+    "release:prod": "node scripts/pipeline.mjs prod"
   },
   "dependencies": {
     "canvas-confetti": "^1.9.4",

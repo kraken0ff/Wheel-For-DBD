@@ -1,4 +1,6 @@
-// Патч 9.4.1 — База по твоим скриншотам (Карты обновлены)
+// Патч 10.3.1 — Актуальная база (включая Слэшера, Правосудие и Ужасающего / The Terrifier)
+export const GAME_VERSION = "10.3.1";
+
 export const KILLERS_RU = [
   "Охотник", "Призрак", "Деревенщина", "Медсестра", "Тень",
   "Ведьма", "Доктор", "Охотница", "Каннибал", "Кошмар",
@@ -8,7 +10,7 @@ export const KILLERS_RU = [
   "Художница", "Онрё", "Грязь", "Кукловод", "Рыцарь",
   "Торговка черепами", "Сингулярность", "Ксеноморф", "Хороший Парень", "Неведомое",
   "Лич", "Темный Властелин", "Егерь", "Гуль", "Аниматроник",
-  "Красу", "Один"
+  "Красу", "Один", "Слэшер", "Правосудие", "Ужасающий"
 ];
 
 // Слаги
@@ -53,8 +55,60 @@ export const KILLER_SLUGS = {
   "Егерь": "the-houndmaster",
   "Гуль": "the-ghoul", 
   "Аниматроник": "the-animatronic",
-  "Красу": "the-krasu",
-  "Один": "the-odin"
+  "Красу": "the-krasue",
+  "Один": "the-first",
+  "Слэшер": "the-slasher",
+  "Правосудие": "the-judgement",
+  "Ужасающий": "the-terrifier"
+};
+
+// Официальные 512x512 портреты маньяков (deadbydaylight.wiki.gg — работают в браузере без CORP-блокировки)
+export const KILLER_PORTRAITS = {
+  "Охотник": "K01_TheTrapper_Portrait.png",
+  "Призрак": "K02_TheWraith_Portrait.png",
+  "Деревенщина": "K03_TheHillbilly_Portrait.png",
+  "Медсестра": "K04_TheNurse_Portrait.png",
+  "Тень": "K05_TheShape_Portrait.png",
+  "Ведьма": "K06_TheHag_Portrait.png",
+  "Доктор": "K07_TheDoctor_Portrait.png",
+  "Охотница": "K08_TheHuntress_Portrait.png",
+  "Каннибал": "K09_TheCannibal_Portrait.png",
+  "Кошмар": "K10_TheNightmare_Portrait.png",
+  "Свинья": "K11_ThePig_Portrait.png",
+  "Клоун": "K12_TheClown_Portrait.png",
+  "Дух": "K13_TheSpirit_Portrait.png",
+  "Легион": "K14_TheLegion_Portrait.png",
+  "Чума": "K15_ThePlague_Portrait.png",
+  "Гоуст Фейс": "K16_TheGhostFace_Portrait.png",
+  "Демогоргон": "K17_TheDemogorgon_Portrait.png",
+  "Они": "K18_TheOni_Portrait.png",
+  "Стрелок": "K19_TheDeathslinger_Portrait.png",
+  "Палач": "K20_TheExecutioner_Portrait.png",
+  "Мор": "K21_TheBlight_Portrait.png",
+  "Близнецы": "K22_TheTwins_Portrait.png",
+  "Трюкач": "K23_TheTrickster_Portrait.png",
+  "Немезис": "K24_TheNemesis_Portrait.png",
+  "Сенобит": "K25_TheCenobite_Portrait.png",
+  "Художница": "K26_TheArtist_Portrait.png",
+  "Онрё": "K27_TheOnryo_Portrait.png",
+  "Грязь": "K28_TheDredge_Portrait.png",
+  "Кукловод": "K29_TheMastermind_Portrait.png",
+  "Рыцарь": "K30_TheKnight_Portrait.png",
+  "Торговка черепами": "K31_TheSkullMerchant_Portrait.png",
+  "Сингулярность": "K32_TheSingularity_Portrait.png",
+  "Ксеноморф": "K33_TheXenomorph_Portrait.png",
+  "Хороший Парень": "K34_TheGoodGuy_Portrait.png",
+  "Неведомое": "K35_TheUnknown_Portrait.png",
+  "Лич": "K36_TheLich_Portrait.png",
+  "Темный Властелин": "K37_TheDarkLord_Portrait.png",
+  "Егерь": "K38_TheHoundmaster_Portrait.png",
+  "Гуль": "K39_TheGhoul_Portrait.png",
+  "Аниматроник": "K40_TheAnimatronic_Portrait.png",
+  "Красу": "K41_TheKrasue_Portrait.png",
+  "Один": "K42_TheFirst_Portrait.png",
+  "Слэшер": "K43_TheSlasher_Portrait.png",
+  "Правосудие": "K44_TheJudgment_Portrait.png",
+  "Ужасающий": "K45_TheTerrifier_Portrait.png"
 };
 
 // КАРТЫ: Строго по скриншоту, Хэддонфилд удален.
@@ -78,10 +132,12 @@ export const MAPS = [
   "Заброшенное кладбище",
   "Зачахший остров",
   "Разоренная деревушка-борго",
-  "Заросли Дварки"
+  "Заросли Дварки",
+  "Бессонный район", // Sleepless District (9.5.0)
+  "Подотделы" // The Subdivisions — Торговый центр Хартшорн (10.3.0)
 ];
 
-// Редкость 9.4.1 (Желтых нет, есть Синие)
+// Редкость 10.3.1 (Желтых нет, есть Синие)
 export const ADDON_RARITIES = [
   "Коричневый", "Зеленый", "Синий", "Фиолетовый", "Радужный"    
 ];
@@ -156,6 +212,11 @@ export const PERKS_ALL = [
   // Скрин 9
   "Голод", "Блуждающий взгляд", "Порча: предвестие рока",
   "Перевести часы назад", "Секретный проект", "Порча: разум улья",
+
+  // Патчи 10.0.0 — 10.3.0 (Слэшер, Правосудие, Ужасающий)
+  "Порча: смертельный испуг", "Безмолвная тень", "Неистовство",
+  "Небесный свидетель", "Порча: в твоей власти", "Опустошение",
+  "Смешливый шут", "Череда убийств", "Смешные дела",
 
   // Общие
   "Железная хватка", "Коварство", "Шепот", "Чудовищный храм", "Небрежный мясник",

@@ -660,24 +660,12 @@ const App = () => {
           },
         }}
       >
-        {/* Top bar */}
+        {/* Top bar (toggles docked top-right) */}
         <Motion.header
           className="hud-top"
           variants={{ hidden: { opacity: 0, y: -16 }, shown: { opacity: 1, y: 0 } }}
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
         >
-          <GlassPanel as="div" className="hud-brand">
-            <div className="hud-brand-mark">
-              <TallyEmblem size={20} />
-            </div>
-            <div className="hud-brand-text">
-              <span className="hud-brand-title">Колесо DBD</span>
-              <span className="hud-brand-sub">
-                Патч {GAME_VERSION} · {KILLERS_RU.length} маньяков
-              </span>
-            </div>
-          </GlassPanel>
-
           <GlassPanel as="nav" className="hud-toggles" ariaLabel="Параметры генерации">
             <Toggle active={settings.elimination} onClick={() => toggleSetting('elimination')} icon={<IconElimination />} label="Выбывание" />
             <Toggle active={settings.perks} onClick={() => toggleSetting('perks')} icon={<IconPerks />} label="Перки" />

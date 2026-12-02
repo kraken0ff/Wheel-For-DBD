@@ -97,9 +97,9 @@ const SkyDome = ({ summonRef }) => {
 
 const SHOTS = {
   intro: { pos: new THREE.Vector3(-4.8, 7.6, 11.4), look: new THREE.Vector3(0.4, 1.0, -0.8), fov: 44 },
-  idle: { pos: new THREE.Vector3(0.12, 3.45, 5.95), look: new THREE.Vector3(0.05, 1.24, -0.22), fov: 42 },
-  spinning: { pos: new THREE.Vector3(0.06, 3.92, 5.52), look: new THREE.Vector3(0.04, 1.12, 0.24), fov: 40 },
-  landed: { pos: new THREE.Vector3(0.04, 3.72, 5.38), look: new THREE.Vector3(0.02, 1.12, 0.38), fov: 38.5 },
+  idle: { pos: new THREE.Vector3(0.0, 3.48, 6.08), look: new THREE.Vector3(0.0, 1.24, -0.22), fov: 42 },
+  spinning: { pos: new THREE.Vector3(0.0, 3.92, 5.55), look: new THREE.Vector3(0.0, 1.12, 0.24), fov: 40 },
+  landed: { pos: new THREE.Vector3(0.0, 3.72, 5.4), look: new THREE.Vector3(0.0, 1.12, 0.38), fov: 38.5 },
   reveal: { pos: new THREE.Vector3(1.52, 2.22, -0.55), look: new THREE.Vector3(0.74, 1.72, -4.65), fov: 44 },
 };
 

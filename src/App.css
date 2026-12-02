@@ -415,7 +415,7 @@
   grid-area: top;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 16px;
   pointer-events: none;
 }
@@ -925,16 +925,23 @@
   border-color: var(--gold-border);
 }
 
-/* ── Bottom: Forged Indicator Plaque + Ceremonial Trigger ── */
+/* ── Bottom: Forged Indicator Plaque + Ceremonial Trigger (exact viewport center) ── */
 
 .hud-bottom {
-  grid-area: bottom;
-  justify-self: center;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 22px;
+  z-index: 2;
+  pointer-events: none;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  padding-bottom: 2px;
+}
+
+.hud-bottom > * {
+  pointer-events: auto;
 }
 
 .hud-readout {
@@ -2610,9 +2617,11 @@
   }
 
   .hud-bottom {
+    position: static;
     order: 2;
     margin-top: 52vh;
     width: 100%;
+    pointer-events: auto;
   }
 
   .hud-side {

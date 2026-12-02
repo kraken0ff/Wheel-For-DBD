@@ -11,22 +11,39 @@ import {
   IconRefresh,
 } from './icons';
 import { GAME_VERSION } from '../gameData';
-import { encodeData, getInitials, getKillerPortraitUrl, getRarityClass } from '../lib/game';
+import {
+  encodeData,
+  getInitials,
+  getKillerPortraitFallbackUrl,
+  getKillerPortraitUrl,
+  getRarityClass,
+} from '../lib/game';
 
 /* ────────────────────────────────────────────────────────────
-   Portrait with monogram fallback
+   Portrait with local WebP -> wiki fallback -> monogram
    ──────────────────────────────────────────────────────────── */
 
 export const KillerPortrait = ({ killerName, className = '', fallbackClassName = '' }) => {
-  const [failedUrl, setFailedUrl] = useState(null);
-  const url = getKillerPortraitUrl(killerName);
+  const [stageByKiller, setStageByKiller] = useState({ name: null, stage: 0 });
+  const stage = stageByKiller.name === killerName ? stageByKiller.stage : 0;
 
-  if (!url || failedUrl === url) {
+  const primary = getKillerPortraitUrl(killerName);
+  const secondary = getKillerPortraitFallbackUrl(killerName);
+  const url = stage === 0 ? primary : stage === 1 && secondary !== primary ? secondary : null;
+
+  if (!url) {
     return <span className={fallbackClassName}>{getInitials(killerName)}</span>;
   }
 
   return (
-    <img src={url} alt={killerName} className={className} onError={() => setFailedUrl(url)} />
+    <img
+      src={url}
+      alt={killerName}
+      loading="lazy"
+      decoding="async"
+      className={className}
+      onError={() => setStageByKiller({ name: killerName, stage: stage + 1 })}
+    />
   );
 };
 
@@ -56,11 +73,11 @@ export const ResultModal = ({ data, rerollEpoch = 0, onClose, onReroll }) => {
         <div className="modal-head-title">
           {data.roundNum ? (
             <>
-              <span>Матч</span>
-              <strong>#{String(data.roundNum).padStart(2, '0')}</strong>
+              <span>Секретный билд</span>
+              <strong>Матч #{String(data.roundNum).padStart(2, '0')}</strong>
             </>
           ) : (
-            <strong>Результат матча</strong>
+            <strong>Секретный билд маньяка</strong>
           )}
           {data.timestamp && <span className="modal-time">{data.timestamp}</span>}
           <span className="patch-badge">v{GAME_VERSION}</span>
@@ -223,7 +240,7 @@ export const ResultModal = ({ data, rerollEpoch = 0, onClose, onReroll }) => {
             </button>
           </div>
         ) : (
-          <span className="modal-foot-note">Поделились результатом матча</span>
+          <span className="modal-foot-note">Персональная ссылка маньяка — не показывайте выжившим</span>
         )}
 
         <button type="button" className={`btn-share ${linkCopied ? 'copied' : ''}`} onClick={copyLink}>
@@ -290,11 +307,14 @@ export const KillerPoolModal = ({ player, allKillers, onToggle, onToggleAll, onC
             return (
               <label key={killer} className={`killer-tile ${active ? 'active' : ''}`}>
                 <input type="checkbox" checked={active} onChange={() => onToggle(killer)} />
-                <span className="killer-num" aria-hidden="true">
-                  {String(rosterIndex).padStart(2, '0')}
+                <span className="killer-thumb" aria-hidden="true">
+                  <KillerPortrait killerName={killer} fallbackClassName="killer-thumb-fallback" />
                 </span>
-                <span className="killer-tile-name" title={killer}>
-                  {killer}
+                <span className="killer-tile-meta">
+                  <span className="killer-num">#{String(rosterIndex).padStart(2, '0')}</span>
+                  <span className="killer-tile-name" title={killer}>
+                    {killer}
+                  </span>
                 </span>
                 <span className="killer-check" aria-hidden="true">
                   <IconCheck size={12} />

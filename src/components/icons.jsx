@@ -119,3 +119,11 @@ export const IconChevron = ({ open }) => (
     <path d="M5 8l5 5 5-5" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
+
+export const IconEye = ({ open }) => (
+  <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+    <path d="M2.2 10s3-5.2 7.8-5.2S17.8 10 17.8 10s-3 5.2-7.8 5.2S2.2 10 2.2 10z" strokeLinejoin="round" />
+    <circle cx="10" cy="10" r="2.3" />
+    {!open && <path d="M3.5 16.5L16.5 3.5" strokeLinecap="round" />}
+  </svg>
+);

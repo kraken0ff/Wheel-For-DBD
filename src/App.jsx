@@ -2,7 +2,8 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { AnimatePresence, motion as Motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import './App.css';
-import { KillerPoolModal, KillerPortrait, ResultModal } from './components/Modals';
+import { KillerPoolModal, KillerPortrait } from './components/Modals';
+import RevealStage from './components/RevealStage';
 import {
   IconAddons,
   IconChevron,
@@ -25,6 +26,7 @@ import {
   pickRandom,
   playLanding,
   playReroll,
+  playSummon,
   playTick,
   shuffleArray,
   SLICE_PALETTE,
@@ -38,6 +40,7 @@ import {
 } from './scene/wheelMath';
 
 const CampfireScene = lazy(() => import('./scene/CampfireScene'));
+const KillerSanctumScene = lazy(() => import('./scene/KillerSanctumScene'));
 
 const SPIN_DURATION = 5.4;
 const REVEAL_DELAY_MS = 1150;
@@ -74,35 +77,164 @@ const Toggle = ({ active, onClick, icon, label }) => (
     onClick={onClick}
     aria-pressed={active}
   >
-    {icon}
-    <span>{label}</span>
+    <span className="hud-toggle-diamond" aria-hidden="true">
+      {icon}
+    </span>
+    <span className="hud-toggle-label">{label}</span>
   </button>
 );
 
 /* ────────────────────────────────────────────────────────────
-   Intro loader
+   Cinematic Campfire Ritual Loader (matches the 3D moonlit campfire scene)
    ──────────────────────────────────────────────────────────── */
 
-const Loader = ({ visible }) => (
+const LOADER_EMBERS = [
+  { left: '14%', size: 4, dur: 3.4, delay: 0.1, drift: '28px' },
+  { left: '21%', size: 3, dur: 4.1, delay: 0.9, drift: '42px' },
+  { left: '26%', size: 5, dur: 3.2, delay: 0.4, drift: '34px' },
+  { left: '31%', size: 2.5, dur: 4.6, delay: 1.5, drift: '20px' },
+  { left: '38%', size: 4, dur: 3.8, delay: 0.7, drift: '36px' },
+  { left: '44%', size: 3, dur: 4.3, delay: 1.9, drift: '18px' },
+  { left: '49%', size: 4.5, dur: 3.6, delay: 0.2, drift: '26px' },
+  { left: '55%', size: 2.5, dur: 4.8, delay: 1.2, drift: '-14px' },
+  { left: '61%', size: 3.5, dur: 3.9, delay: 0.6, drift: '22px' },
+  { left: '68%', size: 3, dur: 4.4, delay: 1.7, drift: '-18px' },
+  { left: '74%', size: 4, dur: 3.5, delay: 1.0, drift: '14px' },
+  { left: '82%', size: 2.5, dur: 4.5, delay: 0.3, drift: '-22px' },
+  { left: '18%', size: 3.5, dur: 3.7, delay: 2.1, drift: '48px' },
+  { left: '29%', size: 4.5, dur: 3.3, delay: 1.3, drift: '30px' },
+  { left: '41%', size: 2.5, dur: 4.2, delay: 2.4, drift: '24px' },
+  { left: '53%', size: 3.5, dur: 3.6, delay: 1.6, drift: '16px' },
+];
+
+const Loader = ({ visible, subtitle = 'Разжигаем костёр на поляне…' }) => (
   <AnimatePresence>
     {visible && (
       <Motion.div
         className="scene-loader"
         initial={{ opacity: 1 }}
-        exit={{ opacity: 0, transition: { duration: 1.1, ease: [0.4, 0, 0.2, 1] } }}
+        exit={{
+          opacity: 0,
+          scale: 1.03,
+          transition: { duration: 1.05, ease: [0.4, 0, 0.2, 1] },
+        }}
       >
-        <div className="loader-emblem">
-          <TallyEmblem size={42} />
+        {/* Atmospheric backdrop echoing moonlit mist & left campfire glow */}
+        <div className="loader-moon-glow" aria-hidden="true" />
+        <div className="loader-fire-glow" aria-hidden="true" />
+        <div className="loader-mist" aria-hidden="true" />
+
+        {/* Rising glowing ember sparks */}
+        <div className="loader-embers" aria-hidden="true">
+          {LOADER_EMBERS.map((e, idx) => (
+            <span
+              key={idx}
+              className="loader-ember"
+              style={{
+                left: e.left,
+                width: `${e.size}px`,
+                height: `${e.size}px`,
+                animationDuration: `${e.dur}s`,
+                animationDelay: `${e.delay}s`,
+                '--drift': e.drift,
+              }}
+            />
+          ))}
         </div>
-        <div className="loader-title">Колесо DBD</div>
-        <div className="loader-sub">Разжигаем костёр…</div>
-        <div className="loader-bar">
-          <span />
+
+        {/* Forged ritual sigil + typography */}
+        <div className="loader-stage">
+          <div className="loader-crest" aria-hidden="true">
+            <svg className="loader-ring-outer" viewBox="0 0 180 180" fill="none">
+              <circle cx="90" cy="90" r="82" stroke="rgba(214,160,73,0.34)" strokeWidth="1" />
+              <circle
+                cx="90"
+                cy="90"
+                r="74"
+                stroke="rgba(246,214,144,0.52)"
+                strokeWidth="1.4"
+                strokeDasharray="3 10"
+              />
+              <polygon points="90,2 94,10 90,14 86,10" fill="#f6d690" />
+              <polygon points="90,178 94,170 90,166 86,170" fill="#f6d690" />
+              <polygon points="2,90 10,86 14,90 10,94" fill="#d6a049" />
+              <polygon points="178,90 170,86 166,90 170,94" fill="#d6a049" />
+            </svg>
+            <svg className="loader-ring-inner" viewBox="0 0 140 140" fill="none">
+              <circle
+                cx="70"
+                cy="70"
+                r="58"
+                stroke="rgba(255,52,72,0.45)"
+                strokeWidth="1.2"
+                strokeDasharray="16 12"
+              />
+              <circle cx="70" cy="70" r="49" stroke="rgba(214,160,73,0.22)" strokeWidth="1" />
+            </svg>
+            <div className="loader-emblem">
+              <TallyEmblem size={38} />
+            </div>
+          </div>
+
+          <div className="loader-kicker">
+            <span>Патч {GAME_VERSION}</span>
+            <span className="loader-dot" aria-hidden="true" />
+            <span>{KILLERS_RU.length} маньяков</span>
+          </div>
+          <div className="loader-title">Колесо DBD</div>
+          <div className="loader-divider" aria-hidden="true" />
+          <div className="loader-sub">{subtitle}</div>
+          <div className="loader-bar">
+            <span />
+          </div>
         </div>
       </Motion.div>
     )}
   </AnimatePresence>
 );
+
+/* ────────────────────────────────────────────────────────────
+   Dedicated 3D Sanctum view when opening a private killer link (?data=...)
+   ──────────────────────────────────────────────────────────── */
+
+const SharedSanctumView = ({ data, webglOk, onOpenWheel }) => {
+  const [ready, setReady] = useState(false);
+  const [loaderVisible, setLoaderVisible] = useState(true);
+  const handleReady = useCallback(() => setReady(true), []);
+
+  useEffect(() => {
+    if (!webglOk) {
+      const t = setTimeout(() => setLoaderVisible(false), 260);
+      return () => clearTimeout(t);
+    }
+    if (!ready) return undefined;
+    const t = setTimeout(() => setLoaderVisible(false), 620);
+    return () => clearTimeout(t);
+  }, [ready, webglOk]);
+
+  return (
+    <>
+      <div className={`scene-layer ${webglOk ? '' : 'no-webgl'}`}>
+        {webglOk && (
+          <Suspense fallback={null}>
+            <KillerSanctumScene killerName={data.k} onReady={handleReady} />
+          </Suspense>
+        )}
+      </div>
+
+      <Loader visible={loaderVisible} subtitle="Открываем святилище убийцы…" />
+
+      {!loaderVisible && (
+        <RevealStage
+          data={data}
+          isSecretLink
+          webglOk={webglOk}
+          onClose={onOpenWheel}
+        />
+      )}
+    </>
+  );
+};
 
 /* ────────────────────────────────────────────────────────────
    App
@@ -217,16 +349,25 @@ const App = () => {
     }
   }, [settings]);
 
+  const [introDone, setIntroDone] = useState(false);
+
   /* ── Loader lifecycle ───────────────────────────────────── */
 
   useEffect(() => {
     if (!webglOk) {
-      const t = setTimeout(() => setLoaderVisible(false), 300);
+      const t = setTimeout(() => {
+        setLoaderVisible(false);
+        setIntroDone(true);
+      }, 300);
       return () => clearTimeout(t);
     }
     if (!sceneReady) return undefined;
     const t = setTimeout(() => setLoaderVisible(false), 700);
-    return () => clearTimeout(t);
+    const t2 = setTimeout(() => setIntroDone(true), 2600);
+    return () => {
+      clearTimeout(t);
+      clearTimeout(t2);
+    };
   }, [sceneReady, webglOk]);
 
   useEffect(
@@ -265,22 +406,18 @@ const App = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [closeOverlay]);
 
-  /* ── Shared link view ───────────────────────────────────── */
+  /* ── Shared link view (3D Crypt & Blood-Eclipse Sanctuary) ── */
 
   if (sharedData) {
     return (
-      <div className="shared-page">
-        <div className="shared-backdrop" />
-        <div className="modal-3d-stage">
-          <ResultModal
-            data={sharedData}
-            onClose={() => {
-              window.history.replaceState({}, '', window.location.pathname);
-              setSharedData(null);
-            }}
-          />
-        </div>
-      </div>
+      <SharedSanctumView
+        data={sharedData}
+        webglOk={webglOk}
+        onOpenWheel={() => {
+          window.history.replaceState({}, '', window.location.pathname);
+          setSharedData(null);
+        }}
+      />
     );
   }
 
@@ -372,15 +509,16 @@ const App = () => {
     setRerollEpoch(0);
     setWinner(result);
     setHistory((prev) => [...prev, result]);
+    playSummon();
 
     confetti({
-      particleCount: 110,
-      spread: 100,
-      startVelocity: 38,
-      origin: { y: 0.55 },
-      colors: ['#ff3b4e', '#f0ba64', '#fff2d6', '#9e1322'],
-      ticks: 200,
-      scalar: 0.9,
+      particleCount: 70,
+      spread: 85,
+      startVelocity: 32,
+      origin: { x: 0.34, y: 0.62 },
+      colors: ['#ff3144', '#e5b25d', '#fff0d0', '#8c0f1d'],
+      ticks: 180,
+      scalar: 0.85,
       disableForReducedMotion: true,
     });
   };
@@ -464,8 +602,14 @@ const App = () => {
   /* ── Render helpers ─────────────────────────────────────── */
 
   const editingPlayer = editingPlayerId ? players.find((p) => p.id === editingPlayerId) : null;
-  const anyOverlay = Boolean(winner || viewHistoryItem || editingPlayer);
+  const activeReveal = winner || viewHistoryItem;
+  const isRevealing = Boolean(activeReveal);
+  const anyOverlay = Boolean(activeReveal || editingPlayer);
   const hasPlayedPlayers = players.some((p) => p.hasPlayed);
+
+  const revealPlayerColor = activeReveal
+    ? (paletteMap.get(activeReveal.p?.id)?.colorBright || '#d41c30')
+    : '#d41c30';
 
   const idleSeg =
     wheelSegments.length > 0 ? wheelSegments[getSegmentAtAngle(settledAngle, wheelSegments.length)] : null;
@@ -489,6 +633,7 @@ const App = () => {
               spinRef={spinRef}
               spinPhase={spinPhase}
               winnerIndex={winnerIndex}
+              revealKiller={activeReveal ? activeReveal.k : null}
               onReady={handleSceneReady}
             />
           </Suspense>
@@ -497,14 +642,22 @@ const App = () => {
 
       <Loader visible={loaderVisible} />
 
-      {/* ── HUD overlay ────────────────────────────────── */}
+      {/* ── Main wheel HUD (glides away cleanly during 3D Entity Summoning) ── */}
       <Motion.div
-        className={`hud ${isSpinning ? 'is-spinning' : ''}`}
+        className={`hud ${isSpinning ? 'is-spinning' : ''} ${isRevealing ? 'is-revealing' : ''}`}
         initial={false}
-        animate={sceneVisible ? 'shown' : 'hidden'}
+        animate={sceneVisible && !isRevealing ? 'shown' : 'hidden'}
         variants={{
-          hidden: { opacity: 0 },
-          shown: { opacity: 1, transition: { duration: 0.8, delay: 1.4, staggerChildren: 0.12, delayChildren: 1.4 } },
+          hidden: {
+            opacity: 0,
+            transition: { duration: 0.32, ease: [0.22, 1, 0.36, 1] },
+          },
+          shown: {
+            opacity: 1,
+            transition: introDone
+              ? { duration: 0.45, staggerChildren: 0.05 }
+              : { duration: 0.8, delay: 1.4, staggerChildren: 0.12, delayChildren: 1.4 },
+          },
         }}
       >
         {/* Top bar */}
@@ -652,7 +805,16 @@ const App = () => {
                         .slice()
                         .reverse()
                         .map((item) => (
-                          <button type="button" key={item.id} className="history-row" onClick={() => setViewHistoryItem(item)}>
+                          <button
+                            type="button"
+                            key={item.id}
+                            className="history-row"
+                            onClick={() => {
+                              initAudio();
+                              playSummon();
+                              setViewHistoryItem(item);
+                            }}
+                          >
                             <div className="history-avatar">
                               <KillerPortrait killerName={item.k} />
                             </div>
@@ -724,38 +886,48 @@ const App = () => {
 
       <SpaceToSpin onSpin={spin} enabled={canSpin} />
 
-      {/* ── Modals ─────────────────────────────────────── */}
+      {/* ── 3D Entity Summoning Reveal Stage (diegetic HUD, no popup box) ── */}
       <AnimatePresence>
-        {anyOverlay && (
+        {activeReveal && (
+          <RevealStage
+            key={activeReveal.id}
+            data={activeReveal}
+            playerColor={revealPlayerColor}
+            isHistory={Boolean(viewHistoryItem && !winner)}
+            webglOk={webglOk}
+            rerollEpoch={rerollEpoch}
+            onClose={() => (winner ? closeWinner() : setViewHistoryItem(null))}
+            onReroll={winner ? rerollPart : undefined}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* ── Killer Pool Editor Modal ───────────────────── */}
+      <AnimatePresence>
+        {editingPlayer && (
           <Motion.div
             className="modal-backdrop"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
-            onClick={closeOverlay}
+            onClick={() => setEditingPlayerId(null)}
           >
             <div className="modal-3d-stage" onClick={(e) => e.stopPropagation()}>
               <Motion.div
-                initial={{ opacity: 0, scale: 0.88, rotateX: 18, y: 40 }}
-                animate={{ opacity: 1, scale: 1, rotateX: 0, y: 0 }}
-                exit={{ opacity: 0, scale: 0.94, rotateX: -10, y: 20 }}
-                transition={{ type: 'spring', stiffness: 260, damping: 26, mass: 0.9 }}
+                initial={{ opacity: 0, scale: 0.92, y: 26 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95, y: 16 }}
+                transition={{ type: 'spring', stiffness: 280, damping: 28, mass: 0.85 }}
                 className="modal-motion"
               >
-                {winner && (
-                  <ResultModal data={winner} rerollEpoch={rerollEpoch} onClose={closeWinner} onReroll={rerollPart} />
-                )}
-                {viewHistoryItem && <ResultModal data={viewHistoryItem} onClose={() => setViewHistoryItem(null)} />}
-                {editingPlayer && (
-                  <KillerPoolModal
-                    player={editingPlayer}
-                    allKillers={KILLERS_RU}
-                    onToggle={(killer) => toggleKillerForPlayer(editingPlayer.id, killer)}
-                    onToggleAll={(enable) => toggleAllKillers(editingPlayer.id, enable)}
-                    onClose={() => setEditingPlayerId(null)}
-                  />
-                )}
+                <KillerPoolModal
+                  player={editingPlayer}
+                  allKillers={KILLERS_RU}
+                  onToggle={(killer) => toggleKillerForPlayer(editingPlayer.id, killer)}
+                  onToggleAll={(enable) => toggleAllKillers(editingPlayer.id, enable)}
+                  onClose={() => setEditingPlayerId(null)}
+                />
               </Motion.div>
             </div>
           </Motion.div>

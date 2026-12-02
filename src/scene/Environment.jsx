@@ -12,7 +12,7 @@ import {
   createStumpTopTexture,
   mulberry32,
 } from './textures';
-import { FIRE_POS, MOON_POS, STUMP_TOP_Y } from './sceneConfig';
+import { ALTAR_POS, FIRE_POS, MOON_POS, STUMP_TOP_Y } from './sceneConfig';
 
 /* ────────────────────────────────────────────────────────────
    Ground (wide enough to dissolve seamlessly into fogExp2)
@@ -150,11 +150,11 @@ const RuneSlabs = () => {
 
   return (
     <group>
-      {/* Left mossy carved stone resting by the stump roots */}
+      {/* Left mossy carved stone resting by the front-left stump roots (clear of campfire) */}
       <mesh
         geometry={leftGeo}
-        position={[-2.98, 0.34, 0.95]}
-        rotation={[-0.24, 0.54, 0.28]}
+        position={[-2.62, 0.32, 1.52]}
+        rotation={[-0.24, 0.62, 0.28]}
         castShadow
         receiveShadow
       >
@@ -429,6 +429,7 @@ const Rocks = () => {
       const z = Math.sin(a) * d - 2;
       if (z > 2.2) continue;
       if (Math.hypot(x - FIRE_POS[0], z - FIRE_POS[2]) < 1.6) continue;
+      if (Math.hypot(x - ALTAR_POS[0], z - ALTAR_POS[2]) < 2.2) continue;
       const s = 0.12 + rand() * 0.36;
       list.push({
         key: list.length,
@@ -455,14 +456,14 @@ const CampLogs = () => {
   const bark = useMemo(() => createBarkTexture(512, 256), []);
   return (
     <group>
-      <mesh position={[-5.1, 0.24, -3.25]} rotation={[0, -0.52, Math.PI / 2]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.24, 0.29, 2.5, 20]} />
+      <mesh position={[-5.35, 0.24, -2.55]} rotation={[0, -0.58, Math.PI / 2]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.24, 0.29, 2.4, 20]} />
         <meshStandardMaterial attach="material-0" map={bark} bumpMap={bark} bumpScale={0.06} color="#6b5c4c" roughness={1} />
         <meshStandardMaterial attach="material-1" color="#241a13" roughness={1} />
         <meshStandardMaterial attach="material-2" color="#241a13" roughness={1} />
       </mesh>
-      <mesh position={[-1.7, 0.21, -4.35]} rotation={[0, 0.34, Math.PI / 2]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.21, 0.26, 2.2, 20]} />
+      <mesh position={[-3.25, 0.21, -3.55]} rotation={[0, 0.28, Math.PI / 2]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.21, 0.26, 2.1, 20]} />
         <meshStandardMaterial attach="material-0" map={bark} bumpMap={bark} bumpScale={0.06} color="#6b5c4c" roughness={1} />
         <meshStandardMaterial attach="material-1" color="#241a13" roughness={1} />
         <meshStandardMaterial attach="material-2" color="#241a13" roughness={1} />
@@ -472,23 +473,48 @@ const CampLogs = () => {
 };
 
 /* ────────────────────────────────────────────────────────────
-   Moon visible through the upper-left misty dead canopy
+   Moon (shifts into Blood Moon crimson during killer summoning)
    ──────────────────────────────────────────────────────────── */
 
-const Moon = () => {
+const MOON_CALM = new THREE.Color(1.45, 1.65, 2.05);
+const MOON_BLOOD = new THREE.Color(2.25, 0.36, 0.26);
+const HALO_INNER_CALM = new THREE.Color('#a7c4ee');
+const HALO_INNER_BLOOD = new THREE.Color('#ee3a42');
+const HALO_OUTER_CALM = new THREE.Color('#6584b3');
+const HALO_OUTER_BLOOD = new THREE.Color('#9c1b28');
+
+const Moon = ({ summonRef }) => {
   const glowMap = useMemo(() => createPuffTexture(256), []);
+  const discMatRef = useRef(null);
+  const innerMatRef = useRef(null);
+  const outerMatRef = useRef(null);
+
+  useFrame(() => {
+    const p = summonRef ? summonRef.current : 0;
+    if (discMatRef.current) discMatRef.current.color.lerpColors(MOON_CALM, MOON_BLOOD, p);
+    if (innerMatRef.current) {
+      innerMatRef.current.color.lerpColors(HALO_INNER_CALM, HALO_INNER_BLOOD, p);
+      innerMatRef.current.opacity = 0.34 + p * 0.24;
+    }
+    if (outerMatRef.current) {
+      outerMatRef.current.color.lerpColors(HALO_OUTER_CALM, HALO_OUTER_BLOOD, p);
+      outerMatRef.current.opacity = 0.18 + p * 0.18;
+    }
+  });
+
   return (
     <group position={MOON_POS}>
-      {/* Pale luminous full moon disc */}
+      {/* Pale luminous full moon -> Blood Moon disc */}
       <mesh>
         <sphereGeometry args={[1.95, 32, 32]} />
-        <meshBasicMaterial color={[1.45, 1.65, 2.05]} toneMapped={false} fog={false} />
+        <meshBasicMaterial ref={discMatRef} color={[1.45, 1.65, 2.05]} toneMapped={false} fog={false} />
       </mesh>
       {/* Inner misty corona */}
       <Billboard>
         <mesh scale={10.5}>
           <planeGeometry args={[1, 1]} />
           <meshBasicMaterial
+            ref={innerMatRef}
             map={glowMap}
             color="#a7c4ee"
             transparent
@@ -504,6 +530,7 @@ const Moon = () => {
         <mesh scale={22}>
           <planeGeometry args={[1, 1]} />
           <meshBasicMaterial
+            ref={outerMatRef}
             map={glowMap}
             color="#6584b3"
             transparent
@@ -539,6 +566,7 @@ const fogFragment = /* glsl */ `
   uniform vec3 uColor;
   uniform float uSeed;
   uniform float uBoost;
+  uniform float uSummon;
   uniform vec2 uFirePos;
   varying vec2 vUv;
   varying vec3 vWorld;
@@ -564,7 +592,7 @@ const fogFragment = /* glsl */ `
 
   void main() {
     vec2 p = vWorld.xz * 0.13 + vec2(uSeed);
-    float t = uTime * (0.042 + uBoost * 0.05);
+    float t = uTime * (0.042 + uBoost * 0.05 + uSummon * 0.04);
     float n = fbm(p + vec2(t, t * 0.45));
     n = fbm(p * 1.45 + n * 1.65 - vec2(t * 0.72, -t * 0.35));
     float density = smoothstep(0.32, 0.78, n);
@@ -577,17 +605,18 @@ const fogFragment = /* glsl */ `
     float edge = 1.0 - smoothstep(0.24, 0.48, length(vUv - 0.5));
     float farFade = exp(-distCenter * 0.042);
 
-    // Warm campfire scattering inside the mist near the fire pit
+    // Warm campfire scattering inside the mist + crimson Entity tint during summoning
     float distFire = length(vWorld.xz - uFirePos);
     float fireScatter = exp(-distFire * 0.34);
-    vec3 col = mix(uColor, vec3(0.72, 0.3, 0.09), fireScatter * 0.62);
+    vec3 baseMist = mix(uColor, vec3(0.42, 0.13, 0.18), uSummon * 0.72);
+    vec3 col = mix(baseMist, vec3(0.76, 0.3, 0.09), fireScatter * (0.62 + uSummon * 0.2));
 
     float alpha = density * clearing * edge * farFade * uOpacity;
     gl_FragColor = vec4(col, alpha);
   }
 `;
 
-const FogLayer = ({ y, seed, opacity, color }) => {
+const FogLayer = ({ y, seed, opacity, color, summonRef }) => {
   const matRef = useRef(null);
   const uniforms = useMemo(
     () => ({
@@ -596,13 +625,16 @@ const FogLayer = ({ y, seed, opacity, color }) => {
       uColor: { value: new THREE.Color(color) },
       uSeed: { value: seed },
       uBoost: { value: 0 },
+      uSummon: { value: 0 },
       uFirePos: { value: new THREE.Vector2(FIRE_POS[0], FIRE_POS[2]) },
     }),
     [opacity, color, seed]
   );
 
   useFrame((state) => {
-    if (matRef.current) matRef.current.uniforms.uTime.value = state.clock.elapsedTime;
+    if (!matRef.current) return;
+    matRef.current.uniforms.uTime.value = state.clock.elapsedTime;
+    matRef.current.uniforms.uSummon.value = summonRef ? summonRef.current : 0;
   });
 
   return (
@@ -632,17 +664,22 @@ const MIST_BANKS = [
   { p: [5.4, 0.9, -1.5], s: [6.5, 2.5, 1], speed: 0.15, phase: 0.9, op: 0.18 },
 ];
 
-const MistBanks = () => {
+const MIST_CALM = new THREE.Color('#6f8cb5');
+const MIST_BLOOD = new THREE.Color('#7a2632');
+
+const MistBanks = ({ summonRef }) => {
   const map = useMemo(() => createPuffTexture(256), []);
   const refs = useRef([]);
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
+    const p = summonRef ? summonRef.current : 0;
     MIST_BANKS.forEach((b, i) => {
       const m = refs.current[i];
       if (!m) return;
       m.position.x = b.p[0] + Math.sin(t * b.speed + b.phase) * 1.4;
       m.position.y = b.p[1] + Math.cos(t * b.speed * 0.7 + b.phase) * 0.18;
+      m.material.color.lerpColors(MIST_CALM, MIST_BLOOD, p * 0.78);
     });
   });
 
@@ -672,14 +709,14 @@ const MistBanks = () => {
   );
 };
 
-const GroundFog = () => (
+const GroundFog = ({ summonRef }) => (
   <group>
-    <FogLayer y={0.08} seed={1.3} opacity={0.56} color="#6b88b0" />
-    <FogLayer y={0.34} seed={7.1} opacity={0.44} color="#5d7ba3" />
-    <FogLayer y={0.72} seed={13.7} opacity={0.3} color="#506c94" />
-    <FogLayer y={1.25} seed={21.9} opacity={0.18} color="#466085" />
-    <FogLayer y={1.9} seed={31.4} opacity={0.1} color="#3d5478" />
-    <MistBanks />
+    <FogLayer y={0.08} seed={1.3} opacity={0.56} color="#6b88b0" summonRef={summonRef} />
+    <FogLayer y={0.34} seed={7.1} opacity={0.44} color="#5d7ba3" summonRef={summonRef} />
+    <FogLayer y={0.72} seed={13.7} opacity={0.3} color="#506c94" summonRef={summonRef} />
+    <FogLayer y={1.25} seed={21.9} opacity={0.18} color="#466085" summonRef={summonRef} />
+    <FogLayer y={1.9} seed={31.4} opacity={0.1} color="#3d5478" summonRef={summonRef} />
+    <MistBanks summonRef={summonRef} />
   </group>
 );
 
@@ -687,7 +724,7 @@ const GroundFog = () => (
    Composed environment
    ──────────────────────────────────────────────────────────── */
 
-const Environment = () => (
+const Environment = ({ summonRef }) => (
   <group>
     <Ground />
     <Stump />
@@ -696,8 +733,8 @@ const Environment = () => (
     <HookPosts />
     <Rocks />
     <CampLogs />
-    <Moon />
-    <GroundFog />
+    <Moon summonRef={summonRef} />
+    <GroundFog summonRef={summonRef} />
   </group>
 );
 

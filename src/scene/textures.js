@@ -576,3 +576,81 @@ export const createRuneSlabTexture = (size = 512) => {
     bumpMap: toTexture(bumpCanvas, { srgb: false }),
   };
 };
+
+/* ── Entity summoning ritual circle (glowing rune ring) ───── */
+
+export const createRitualCircleTexture = (size = 512) => {
+  const canvas = makeCanvas(size);
+  const ctx = canvas.getContext('2d');
+  const c = size / 2;
+  const R = size * 0.46;
+
+  ctx.clearRect(0, 0, size, size);
+
+  // Soft fiery blood halo beneath the sigil
+  const halo = ctx.createRadialGradient(c, c, R * 0.25, c, c, R);
+  halo.addColorStop(0, 'rgba(255, 42, 24, 0.28)');
+  halo.addColorStop(0.55, 'rgba(210, 22, 38, 0.14)');
+  halo.addColorStop(0.85, 'rgba(255, 85, 32, 0.2)');
+  halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, size, size);
+
+  const ring = (r, w, col) => {
+    ctx.beginPath();
+    ctx.arc(c, c, r, 0, Math.PI * 2);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = w;
+    ctx.stroke();
+  };
+
+  ring(R * 0.96, 5, 'rgba(255, 118, 52, 0.92)');
+  ring(R * 0.84, 3, 'rgba(255, 58, 64, 0.8)');
+  ring(R * 0.56, 3.5, 'rgba(255, 138, 68, 0.78)');
+
+  // Outer runic ticks & occult diamonds
+  const ticks = 24;
+  ctx.strokeStyle = 'rgba(255, 165, 92, 0.88)';
+  ctx.lineWidth = 2.5;
+  for (let i = 0; i < ticks; i += 1) {
+    const a = (i / ticks) * Math.PI * 2;
+    const r0 = R * 0.85;
+    const r1 = R * (i % 2 === 0 ? 0.95 : 0.91);
+    ctx.beginPath();
+    ctx.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0);
+    ctx.lineTo(c + Math.cos(a) * r1, c + Math.sin(a) * r1);
+    ctx.stroke();
+  }
+
+  // Inscribed 8-point ritual star
+  ctx.strokeStyle = 'rgba(255, 76, 54, 0.65)';
+  ctx.lineWidth = 2.5;
+  for (let pass = 0; pass < 2; pass += 1) {
+    ctx.beginPath();
+    for (let k = 0; k <= 4; k += 1) {
+      const a = (k / 4) * Math.PI * 2 + (pass * Math.PI) / 4;
+      const x = c + Math.cos(a) * R * 0.83;
+      const y = c + Math.sin(a) * R * 0.83;
+      if (k === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // Center 5-tally DBD mark
+  ctx.strokeStyle = 'rgba(255, 198, 122, 0.95)';
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  for (let t = -1.5; t <= 1.5; t += 1) {
+    ctx.beginPath();
+    ctx.moveTo(c + t * 24, c - 46);
+    ctx.lineTo(c + t * 24 - 6, c + 46);
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.moveTo(c - 64, c + 30);
+  ctx.lineTo(c + 64, c - 32);
+  ctx.stroke();
+
+  return toTexture(canvas);
+};

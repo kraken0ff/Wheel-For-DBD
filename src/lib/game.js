@@ -1,5 +1,5 @@
 import LZString from 'lz-string';
-import { KILLER_PORTRAITS } from '../gameData';
+import { KILLER_PORTRAITS, KILLER_SLUGS } from '../gameData';
 
 /* ────────────────────────────────────────────────────────────
    Jewel-tone enamel palette (bright / mid / deep) for wheel sectors
@@ -84,6 +84,52 @@ export const playLanding = () => {
   });
 };
 
+export const playSummon = () => {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+
+  // Deep Entity sub-bass horn / rumble rising from the mist
+  const sub = audioCtx.createOscillator();
+  const subGain = audioCtx.createGain();
+  sub.type = 'sawtooth';
+  sub.frequency.setValueAtTime(55, now);
+  sub.frequency.exponentialRampToValueAtTime(41.2, now + 1.8);
+  const lp = audioCtx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(160, now);
+  lp.frequency.exponentialRampToValueAtTime(340, now + 0.55);
+  lp.frequency.exponentialRampToValueAtTime(95, now + 2.1);
+  subGain.gain.setValueAtTime(0.0001, now);
+  subGain.gain.exponentialRampToValueAtTime(0.16, now + 0.35);
+  subGain.gain.exponentialRampToValueAtTime(0.0008, now + 2.2);
+  sub.connect(lp);
+  lp.connect(subGain);
+  subGain.connect(audioCtx.destination);
+  sub.start(now);
+  sub.stop(now + 2.25);
+
+  // Dark tritone / gothic bell resonance
+  [110.0, 155.56, 220.0, 329.63].forEach((freq, idx) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    const start = now + 0.14 + idx * 0.08;
+    osc.type = idx === 1 ? 'sawtooth' : 'triangle';
+    osc.frequency.setValueAtTime(freq, start);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.992, start + 1.8);
+    const f = audioCtx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = 900;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(idx === 0 ? 0.055 : 0.032, start + 0.25);
+    gain.gain.exponentialRampToValueAtTime(0.0008, start + 2.0);
+    osc.connect(f);
+    f.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(start);
+    osc.stop(start + 2.1);
+  });
+};
+
 export const playReroll = () => {
   if (!audioCtx) return;
   const now = audioCtx.currentTime;
@@ -131,6 +177,16 @@ export const getInitials = (name) => {
 };
 
 export const getKillerPortraitUrl = (killerName) => {
+  const slug = KILLER_SLUGS[killerName];
+  if (slug) {
+    const base = import.meta.env.BASE_URL || '/';
+    return `${base}portraits/${slug}.webp`;
+  }
+  const file = KILLER_PORTRAITS[killerName];
+  return file ? `https://deadbydaylight.wiki.gg/images/${file}` : null;
+};
+
+export const getKillerPortraitFallbackUrl = (killerName) => {
   const file = KILLER_PORTRAITS[killerName];
   return file ? `https://deadbydaylight.wiki.gg/images/${file}` : null;
 };

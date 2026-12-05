@@ -5,6 +5,20 @@ import { ALTAR_POS } from './sceneConfig';
 import { createRitualCircleTexture, createRuneSlabTexture, mulberry32 } from './textures';
 import { getKillerPortraitUrl } from '../lib/game';
 
+/* Fully transparent 1x1 stand-in so the portrait material's shader program is
+   compiled up-front (alphaTest discards it) instead of on the first reveal. */
+const PORTRAIT_PLACEHOLDER = (() => {
+  const tex = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+})();
+
+/* Frames the hidden altar is rendered (sunk underground, all lights at 0) right
+   after mount so shaders, shadow-depth programs and textures are warm before the
+   first summon instead of stalling the reveal. */
+const WARMUP_FRAMES = 3;
+
 /* ────────────────────────────────────────────────────────────
    Procedural 3D geometries: gothic stele, gold frame, Entity claws
    ──────────────────────────────────────────────────────────── */
@@ -304,6 +318,7 @@ const KillerAltar = ({ active, killerName, summonRef, position = ALTAR_POS, base
   const vortexPtsRef = useRef(null);
   const vortexMatRef = useRef(null);
   const clawRefs = useRef([]);
+  const warmupRef = useRef(WARMUP_FRAMES);
 
   const steleGeo = useMemo(() => buildSteleGeometry(), []);
   const frameGeo = useMemo(() => buildGoldFrameGeometry(), []);
@@ -412,10 +427,18 @@ const KillerAltar = ({ active, killerName, summonRef, position = ALTAR_POS, base
     const t = state.clock.elapsedTime;
     const p = summonRef.current;
 
+    const warming = warmupRef.current > 0;
+    if (warming) warmupRef.current -= 1;
     if (groupRef.current) {
-      groupRef.current.visible = p > 0.005 || active;
+      groupRef.current.visible = warming || p > 0.005 || active;
     }
-    if (p <= 0.005 && !active) return;
+    if (p <= 0.005 && !active) {
+      // Lights stay in the scene permanently (constant light count = no global
+      // shader recompile on summon); they are simply dark while idle.
+      if (keyLightRef.current) keyLightRef.current.intensity = 0;
+      if (rimLightRef.current) rimLightRef.current.intensity = 0;
+      return;
+    }
 
     // Smooth heavy stone emergence + gentle hover + subtle cursor-following 3D tilt
     const eased = 1 - Math.pow(1 - Math.min(1, p), 3);
@@ -477,6 +500,15 @@ const KillerAltar = ({ active, killerName, summonRef, position = ALTAR_POS, base
   });
 
   return (
+    <>
+    {/* Altar lights live outside the toggled group: three.js only counts visible
+        lights, so hiding them would change the light count and force every
+        material in the scene to recompile on each summon / return. */}
+    <group position={position} rotation-y={baseRotY}>
+      {/* Local dramatic portrait illumination (off-axis key avoids specular hotspot on pale faces) */}
+      <pointLight ref={keyLightRef} position={[-1.35, 2.55, 2.2]} color="#ffdfb8" intensity={0} distance={8.5} decay={2} />
+      <pointLight ref={rimLightRef} position={[0, 0.55, 0.85]} color="#ff1e30" intensity={0} distance={8.5} decay={2} />
+    </group>
     <group ref={groupRef} position={position} visible={false}>
       {/* Ground glowing occult ritual circle */}
       <mesh ref={sigilRef} position={[0, 0.05, 0]} rotation-x={-Math.PI / 2} renderOrder={3}>
@@ -520,23 +552,21 @@ const KillerAltar = ({ active, killerName, summonRef, position = ALTAR_POS, base
           </mesh>
 
           {/* Real 3D PBR killer portrait floating cleanly 3.5cm in front of crimson mist */}
-          {portraitTex && (
-            <mesh position={[0, -0.02, 0.052]}>
-              <planeGeometry args={[1.42, 1.42]} />
-              <meshPhysicalMaterial
-                map={portraitTex}
-                emissive="#ffefe2"
-                emissiveMap={portraitTex}
-                emissiveIntensity={0.32}
-                roughness={0.46}
-                metalness={0.04}
-                clearcoat={0.22}
-                clearcoatRoughness={0.44}
-                transparent
-                alphaTest={0.04}
-              />
-            </mesh>
-          )}
+          <mesh position={[0, -0.02, 0.052]}>
+            <planeGeometry args={[1.42, 1.42]} />
+            <meshPhysicalMaterial
+              map={portraitTex || PORTRAIT_PLACEHOLDER}
+              emissive="#ffefe2"
+              emissiveMap={portraitTex || PORTRAIT_PLACEHOLDER}
+              emissiveIntensity={0.32}
+              roughness={0.46}
+              metalness={0.04}
+              clearcoat={0.22}
+              clearcoatRoughness={0.44}
+              transparent
+              alphaTest={0.04}
+            />
+          </mesh>
 
           {/* Beveled forged-gold frame surrounding the portrait */}
           <mesh position={[0, 0, 0.01]} geometry={frameGeo} material={mats.gold} castShadow />
@@ -581,10 +611,6 @@ const KillerAltar = ({ active, killerName, summonRef, position = ALTAR_POS, base
             castShadow
           />
         ))}
-
-        {/* Local dramatic portrait illumination (off-axis key avoids specular hotspot on pale faces) */}
-        <pointLight ref={keyLightRef} position={[-1.35, 2.55, 2.2]} color="#ffdfb8" intensity={0} distance={8.5} decay={2} />
-        <pointLight ref={rimLightRef} position={[0, 0.55, 0.85]} color="#ff1e30" intensity={0} distance={8.5} decay={2} />
       </group>
 
       {/* Spiraling crimson-gold ember vortex */}
@@ -607,6 +633,7 @@ const KillerAltar = ({ active, killerName, summonRef, position = ALTAR_POS, base
         />
       </points>
     </group>
+    </>
   );
 };
 

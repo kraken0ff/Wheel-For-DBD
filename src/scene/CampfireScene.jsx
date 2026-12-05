@@ -105,6 +105,28 @@ const SHOTS = {
 
 const tmpPos = new THREE.Vector3();
 const tmpLook = new THREE.Vector3();
+const tmpFwd = new THREE.Vector3();
+const tmpRight = new THREE.Vector3();
+const tmpUp = new THREE.Vector3();
+const WORLD_UP = new THREE.Vector3(0, 1, 0);
+
+/* Portrait framing: the wheel (incl. bezel + pegs) must fit the screen width and
+   sit in the upper part of the screen so the pointer stays clear of the HUD. */
+const PORTRAIT_WHEEL_CENTER = new THREE.Vector3(0, STUMP_TOP_Y + 0.08, 0.15);
+const PORTRAIT_VIEW_DIR = new THREE.Vector3(0, 0.62, 0.78).normalize();
+const PORTRAIT_HALF_WIDTH = 3.1; // world units that must stay on screen left/right
+const PORTRAIT_SCREEN_Y = 0.4; // wheel center height in NDC (0 = middle, 1 = top)
+
+const framePortraitWheel = (outPos, outLook, fovDeg, aspect) => {
+  const tanHalfV = Math.tan(THREE.MathUtils.degToRad(fovDeg) / 2);
+  const dist = Math.max(8.5, PORTRAIT_HALF_WIDTH / (tanHalfV * aspect));
+  outPos.copy(PORTRAIT_WHEEL_CENTER).addScaledVector(PORTRAIT_VIEW_DIR, dist);
+  // Aim below the wheel so it rises into the upper part of the frame
+  tmpFwd.copy(PORTRAIT_WHEEL_CENTER).sub(outPos).normalize();
+  tmpRight.crossVectors(tmpFwd, WORLD_UP).normalize();
+  tmpUp.crossVectors(tmpRight, tmpFwd);
+  outLook.copy(PORTRAIT_WHEEL_CENTER).addScaledVector(tmpUp, -dist * tanHalfV * PORTRAIT_SCREEN_Y);
+};
 
 /** Mutates the camera in place with pure exponential damping (zero random shake). */
 const driveCamera = (camera, look, target, lookTarget, lambda, dt, fov) => {
@@ -142,7 +164,9 @@ const CameraRig = ({ spinPhase, isReveal, reducedMotion }) => {
 
     const shotKey = isReveal ? 'reveal' : spinPhase;
     const shot = SHOTS[shotKey] || SHOTS.idle;
-    const narrow = state.size.width / state.size.height < 1.05;
+    const aspect = state.size.width / state.size.height;
+    const narrow = aspect < 1.05;
+    const fov = narrow ? shot.fov + (isReveal ? 7 : 9) : shot.fov;
 
     tmpPos.copy(shot.pos);
     tmpLook.copy(shot.look);
@@ -152,10 +176,7 @@ const CameraRig = ({ spinPhase, isReveal, reducedMotion }) => {
         tmpPos.set(ALTAR_POS[0] + 0.12, 2.45, 1.35);
         tmpLook.set(ALTAR_POS[0], 1.25, ALTAR_POS[2]);
       } else {
-        tmpLook.set(0, 1.22, 0.08);
-        tmpPos.x = 0;
-        tmpPos.y += 2.65;
-        tmpPos.z += 4.1;
+        framePortraitWheel(tmpPos, tmpLook, fov, aspect);
       }
     }
 
@@ -175,7 +196,6 @@ const CameraRig = ({ spinPhase, isReveal, reducedMotion }) => {
     }
 
     const lambda = introT < 1 ? 1.25 : isReveal ? 2.1 : spinPhase === 'spinning' ? 2.1 : 2.6;
-    const fov = narrow ? shot.fov + (isReveal ? 7 : 9) : shot.fov;
     driveCamera(state.camera, lookRef.current, tmpPos, tmpLook, lambda, dt, fov);
   });
 
